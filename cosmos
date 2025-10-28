@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Космический Шутер</title>
+    <style>
+        /* Все предыдущие стили остаются */
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #gameContainer {
+            position: relative;
+        }
+
+        #gameCanvas {
+            border: 2px solid #00ff00;
+            background: #000;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ff00;
+            font-size: 18px;
+        }
+
+        /* Новый экран заставки */
+        #splashScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #00ff00;
+            z-index: 1000;
+        }
+
+        #splashText {
+            font-size: 24px;
+            text-align: center;
+            line-height: 1.6;
+            margin-bottom: 40px;
+            max-width: 80%;
+            min-height: 200px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 24px;
+            background: #00ff00;
+            margin-left: 2px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        #splashStartButton {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #00ff00;
+            border: none;
+            color: #000;
+            cursor: pointer;
+            margin-top: 20px;
+            display: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        #splashStartButton:hover {
+            background: #ffff00;
+            transform: scale(1.05);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #00ff00;
+        }
+
+        #startButton {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #00ff00;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ff0000;
+        }
+
+        #nameInputScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #00ff00;
+        }
+
+        #highScoresScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #00ff00;
+        }
+
+        .newRecord {
+            animation: glow 1s infinite alternate;
+            font-weight: bold;
+        }
+
+        .bonusActive {
+            color: #ffff00;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        .shieldActive {
+            color: #00ffff;
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        #soundControls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: #00ff00;
+        }
+
+        #soundToggle {
+            background: none;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 10px;
+            font-size: 18px;
+            margin: 10px;
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #00ff00;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        #highScoresTable {
+            margin: 20px;
+            color: #00ff00;
+            font-size: 18px;
+            text-align: left;
+        }
+
+        .highScoreRow {
+            display: flex;
+            justify-content: space-between;
+            width: 300px;
+            padding: 5px;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .highScoreRank {
+            width: 50px;
+        }
+
+        .highScoreName {
+            width: 150px;
+        }
+
+        .highScoreValue {
+            width: 100px;
+            text-align: right;
+        }
+
+        .milestoneFlash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 0, 0.3);
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .milestoneText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: #ffff00;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ffff00;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .bossWarning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            color: #ff0000;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff0000;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        @keyframes glow {
+            from { color: #ff0000; text-shadow: 0 0 5px #ff0000; }
+            to { color: #ffff00; text-shadow: 0 0 20px #ffff00; }
+        }
+
+        @keyframes pulse {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes shieldPulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+
+        @keyframes bossWarning {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div>Счет: <span id="score">0</span></div>
+            <div>Жизни: <span id="lives">3</span></div>
+            <div>Рекорд: <span id="highScore">0</span></div>
+            <div>Удвоение: <span id="bonusTimer">0</span> сек</div>
+            <div>Щит: <span id="shieldTimer">0</span> сек</div>
+            <div>Босс: <span id="bossHealth">0</span></div>
+        </div>
+        
+        <!-- НОВЫЙ ЭКРАН ЗАСТАВКИ -->
+        <div id="splashScreen">
+            <div id="splashText"></div>
+            <span class="cursor"></span>
+            <button id="splashStartButton">ПРИНЯТЬ ВЫЗОВ</button>
+        </div>
+        
+        <!-- Элементы для анимации достижения 1000 очков -->
+        <div id="milestoneFlash" class="milestoneFlash"></div>
+        <div id="milestoneText" class="milestoneText"></div>
+        
+        <!-- Элемент для предупреждения о боссе -->
+        <div id="bossWarning" class="bossWarning">⚠ БОСС ПРИБЛИЖАЕТСЯ! ⚠</div>
+        
+        <!-- Экран ввода имени -->
+        <div id="nameInputScreen">
+            <h1>КОСМИЧЕСКИЙ ШУТЕР</h1>
+            <p>Введите ваше имя:</p>
+            <input type="text" id="playerName" maxlength="15" placeholder="Игрок">
+            <div>
+                <button id="startWithName">ИГРАТЬ</button>
+                <button id="viewHighScores">ТАБЛИЦА РЕКОРДОВ</button>
+            </div>
+        </div>
+        
+        <!-- Стартовый экран -->
+        <div id="startScreen" style="display: none;">
+            <h1>КОСМИЧЕСКИЙ ШУТЕР</h1>
+            <p>Управление: ← → для движения, ПРОБЕЛ для стрельбы</p>
+            <p>Собирайте бонусы:</p>
+            <p style="color: #0088ff">🔷 Синий - Удвоение пуль</p>
+            <p style="color: #00ffff">🔵 Голубой - Щит</p>
+            <p style="color: #ff0000">⚠ Каждые 5000 очков появляется БОСС!</p>
+            <p>Игрок: <span id="currentPlayerName">Игрок</span></p>
+            <button id="startButton">СТАРТ</button>
+            <button id="backToNameInput">СМЕНИТЬ ИМЯ</button>
+        </div>
+        
+        <!-- Экран завершения игры -->
+        <div id="gameOverScreen">
+            <h1>GAME OVER</h1>
+            <p>Игрок: <span id="finalPlayerName">Игрок</span></p>
+            <p>Ваш счет: <span id="finalScore">0</span></p>
+            <p>Лучший результат: <span id="finalHighScore">0</span></p>
+            <p id="newRecordMessage" style="display: none;" class="newRecord">НОВЫЙ РЕКОРД!</p>
+            <div>
+                <button id="restartButton">ИГРАТЬ СНОВА</button>
+                <button id="viewHighScoresFromGameOver">ТАБЛИЦА РЕКОРДОВ</button>
+            </div>
+        </div>
+        
+        <!-- Экран таблицы рекордов -->
+        <div id="highScoresScreen">
+            <h1>ТАБЛИЦА РЕКОРДОВ</h1>
+            <div id="highScoresTable">
+                <!-- Таблица рекордов будет генерироваться здесь -->
+            </div>
+            <div>
+                <button id="backFromHighScores">НАЗАД</button>
+                <button id="clearHighScores">ОЧИСТИТЬ РЕКОРДЫ</button>
+            </div>
+        </div>
+        
+        <div id="soundControls">
+            <button id="soundToggle">🔊 Звук ВКЛ</button>
+        </div>
+    </div>
+
+    <script>
+        // Класс для управления таблицей рекордов
+        class HighScoreManager {
+            constructor() {
+                this.maxScores = 10;
+                this.loadHighScores();
+            }
+            
+            loadHighScores() {
+                const saved = localStorage.getItem('spaceShooterHighScores');
+                this.highScores = saved ? JSON.parse(saved) : [];
+            }
+            
+            saveHighScores() {
+                localStorage.setItem('spaceShooterHighScores', JSON.stringify(this.highScores));
+            }
+            
+            addScore(name, score) {
+                this.highScores.push({ name, score, date: new Date().toLocaleDateString() });
+                this.highScores.sort((a, b) => b.score - a.score);
+                
+                if (this.highScores.length > this.maxScores) {
+                    this.highScores = this.highScores.slice(0, this.maxScores);
+                }
+                
+                this.saveHighScores();
+            }
+            
+            isHighScore(score) {
+                if (this.highScores.length < this.maxScores) return true;
+                return score > this.highScores[this.highScores.length - 1].score;
+            }
+            
+            getHighScores() {
+                return this.highScores;
+            }
+            
+            clearHighScores() {
+                this.highScores = [];
+                this.saveHighScores();
+            }
+            
+            renderHighScores() {
+                const table = document.getElementById('highScoresTable');
+                table.innerHTML = '';
+                
+                if (this.highScores.length === 0) {
+                    table.innerHTML = '<p>Пока нет рекордов!</p>';
+                    return;
+                }
+                
+                this.highScores.forEach((score, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'highScoreRow';
+                    
+                    const rank = document.createElement('div');
+                    rank.className = 'highScoreRank';
+                    rank.textContent = `${index + 1}.`;
+                    
+                    const name = document.createElement('div');
+                    name.className = 'highScoreName';
+                    name.textContent = score.name;
+                    
+                    const value = document.createElement('div');
+                    value.className = 'highScoreValue';
+                    value.textContent = score.score;
+                    
+                    row.appendChild(rank);
+                    row.appendChild(name);
+                    row.appendChild(value);
+                    
+                    table.appendChild(row);
+                });
+            }
+        }
+
+        // Создаем класс для управления звуками
+        class AudioManager {
+            constructor() {
+                this.soundsEnabled = true;
+                this.initSounds();
+            }
+            
+            initSounds() {
+                this.createSounds();
+            }
+            
+            createSounds() {
+                this.createBackgroundMusic();
+            }
+            
+            createBackgroundMusic() {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.audioContext = new AudioContext();
+                    
+                    this.oscillator = this.audioContext.createOscillator();
+                    this.gainNode = this.audioContext.createGain();
+                    
+                    this.oscillator.connect(this.gainNode);
+                    this.gainNode.connect(this.audioContext.destination);
+                    
+                    this.oscillator.type = 'sine';
+                    this.oscillator.frequency.setValueAtTime(220, this.audioContext.currentTime);
+                    this.gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+                    
+                } catch (e) {
+                    console.log("Web Audio API не поддерживается:", e);
+                }
+            }
+            
+            createShootSound() {
+                try {
+                    const duration = 0.1;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(800, this.audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука выстрела:", e);
+                }
+            }
+            
+            createExplosionSound() {
+                try {
+                    const duration = 0.5;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(100, this.audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, this.audioContext.currentTime + duration);
+                    
+                    gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука взрыва:", e);
+                }
+            }
+            
+            createBonusSound() {
+                try {
+                    const duration = 0.3;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(523.25, this.audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(659.25, this.audioContext.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(783.99, this.audioContext.currentTime + 0.2);
+                    
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука бонуса:", e);
+                }
+            }
+            
+            createGameOverSound() {
+                try {
+                    const duration = 1.0;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(220, this.audioContext.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(110, this.audioContext.currentTime + duration);
+                    
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука завершения игры:", e);
+                }
+            }
+            
+            createMilestoneSound() {
+                try {
+                    const duration = 1.0;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'sine';
+                    const baseTime = this.audioContext.currentTime;
+                    
+                    oscillator.frequency.setValueAtTime(523.25, baseTime);
+                    oscillator.frequency.setValueAtTime(659.25, baseTime + 0.2);
+                    oscillator.frequency.setValueAtTime(783.99, baseTime + 0.4);
+                    oscillator.frequency.setValueAtTime(1046.50, baseTime + 0.6);
+                    
+                    gainNode.gain.setValueAtTime(0, baseTime);
+                    gainNode.gain.linearRampToValueAtTime(0.5, baseTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.5, baseTime + 0.7);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, baseTime + duration);
+                    
+                    oscillator.start(baseTime);
+                    oscillator.stop(baseTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука достижения:", e);
+                }
+            }
+            
+            createShieldSound() {
+                try {
+                    const duration = 0.5;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'triangle';
+                    oscillator.frequency.setValueAtTime(200, this.audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(300, this.audioContext.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(250, this.audioContext.currentTime + 0.2);
+                    
+                    gainNode.gain.setValueAtTime(0.4, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука щита:", e);
+                }
+            }
+            
+            createShieldHitSound() {
+                try {
+                    const duration = 0.3;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(400, this.audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, this.audioContext.currentTime + duration);
+                    
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука удара по щиту:", e);
+                }
+            }
+            
+            createBossSound() {
+                try {
+                    const duration = 1.5;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    // Угрожающий звук босса - низкие частоты
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(80, this.audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(60, this.audioContext.currentTime + 0.5);
+                    oscillator.frequency.setValueAtTime(70, this.audioContext.currentTime + 1.0);
+                    
+                    gainNode.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука босса:", e);
+                }
+            }
+            
+            // НОВЫЙ МЕТОД: звук печатающей машинки
+            createTypewriterSound() {
+                try {
+                    const duration = 0.05;
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    // Короткий щелчок
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(1000, this.audioContext.currentTime);
+                    
+                    gainNode.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                    
+                } catch (e) {
+                    console.log("Ошибка создания звука печатающей машинки:", e);
+                }
+            }
+            
+            playBackgroundMusic() {
+                if (this.soundsEnabled && this.oscillator) {
+                    try {
+                        this.oscillator.start();
+                    } catch (e) {
+                        // Осциллятор уже запущен
+                    }
+                }
+            }
+            
+            stopBackgroundMusic() {
+                if (this.oscillator) {
+                    try {
+                        this.oscillator.stop();
+                    } catch (e) {
+                        // Осциллятор уже остановлен
+                    }
+                }
+            }
+            
+            playShootSound() {
+                if (this.soundsEnabled) {
+                    this.createShootSound();
+                }
+            }
+            
+            playExplosionSound() {
+                if (this.soundsEnabled) {
+                    this.createExplosionSound();
+                }
+            }
+            
+            playBonusSound() {
+                if (this.soundsEnabled) {
+                    this.createBonusSound();
+                }
+            }
+            
+            playGameOverSound() {
+                if (this.soundsEnabled) {
+                    this.createGameOverSound();
+                }
+            }
+            
+            playMilestoneSound() {
+                if (this.soundsEnabled) {
+                    this.createMilestoneSound();
+                }
+            }
+            
+            playShieldSound() {
+                if (this.soundsEnabled) {
+                    this.createShieldSound();
+                }
+            }
+            
+            playShieldHitSound() {
+                if (this.soundsEnabled) {
+                    this.createShieldHitSound();
+                }
+            }
+            
+            playBossSound() {
+                if (this.soundsEnabled) {
+                    this.createBossSound();
+                }
+            }
+            
+            // НОВЫЙ МЕТОД: воспроизведение звука печатающей машинки
+            playTypewriterSound() {
+                if (this.soundsEnabled) {
+                    this.createTypewriterSound();
+                }
+            }
+            
+            toggleSounds() {
+                this.soundsEnabled = !this.soundsEnabled;
+                const button = document.getElementById('soundToggle');
+                
+                if (this.soundsEnabled) {
+                    button.textContent = '🔊 Звук ВКЛ';
+                    this.playBackgroundMusic();
+                } else {
+                    button.textContent = '🔇 Звук ВЫКЛ';
+                    this.stopBackgroundMusic();
+                }
+                
+                return this.soundsEnabled;
+            }
+        }
+
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 40;
+                this.speed = 5;
+                this.color = '#00ff00';
+                this.shootCooldown = 0;
+                this.doubleShot = false;
+                this.doubleShotTimer = 0;
+                this.shield = false;
+                this.shieldTimer = 0;
+            }
+            
+            update(keys, canvasWidth) {
+                if (keys['ArrowLeft'] && this.x > 0) {
+                    this.x -= this.speed;
+                }
+                if (keys['ArrowRight'] && this.x < canvasWidth - this.width) {
+                    this.x += this.speed;
+                }
+                
+                if (this.shootCooldown > 0) {
+                    this.shootCooldown--;
+                }
+                
+                if (this.doubleShot && this.doubleShotTimer > 0) {
+                    this.doubleShotTimer--;
+                    if (this.doubleShotTimer <= 0) {
+                        this.doubleShot = false;
+                    }
+                }
+                
+                if (this.shield && this.shieldTimer > 0) {
+                    this.shieldTimer--;
+                    if (this.shieldTimer <= 0) {
+                        this.shield = false;
+                    }
+                }
+                
+                if (keys[' '] && this.shootCooldown === 0) {
+                    this.shoot();
+                    this.shootCooldown = 10;
+                }
+            }
+            
+            shoot() {
+                if (this.doubleShot) {
+                    game.bullets.push(new Bullet(this.x + this.width / 2 - 10, this.y));
+                    game.bullets.push(new Bullet(this.x + this.width / 2 + 10, this.y));
+                } else {
+                    game.bullets.push(new Bullet(this.x + this.width / 2, this.y));
+                }
+                game.audioManager.playShootSound();
+            }
+            
+            activateDoubleShot(duration) {
+                this.doubleShot = true;
+                this.doubleShotTimer = duration * 60;
+            }
+            
+            activateShield(duration) {
+                this.shield = true;
+                this.shieldTimer = duration * 60;
+                game.audioManager.playShieldSound();
+            }
+            
+            draw(ctx) {
+                if (this.shield) {
+                    ctx.strokeStyle = '#00ffff';
+                    ctx.lineWidth = 3;
+                    ctx.globalAlpha = 0.7;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2 + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                }
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width / 2, this.y);
+                ctx.lineTo(this.x, this.y + this.height);
+                ctx.lineTo(this.x + this.width, this.y + this.height);
+                ctx.closePath();
+                ctx.fill();
+                
+                if (this.doubleShot) {
+                    ctx.strokeStyle = '#00ffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2 + 5, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        class Bullet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 3;
+                this.height = 10;
+                this.speed = 7;
+                this.color = '#ffff00';
+            }
+            
+            update() {
+                this.y -= this.speed;
+                return this.y > 0;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+            }
+        }
+
+        class Enemy {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 30;
+                this.speed = 2;
+                this.color = '#ff0000';
+                this.health = 1;
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y < game.canvas.height;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+            
+            takeDamage() {
+                this.health--;
+                return this.health <= 0;
+            }
+        }
+
+    class BossEnemy {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 80;
+                this.height = 60;
+                this.speed = 1;
+                this.color = '#ff00ff';
+                this.health = 10;
+                this.maxHealth = 10;
+                this.shootCooldown = 0;
+            }
+            
+            update() {
+                this.y += this.speed;
+                
+                // Босс стреляет
+                if (this.shootCooldown > 0) {
+                    this.shootCooldown--;
+                } else {
+                    this.shoot();
+                    this.shootCooldown = 60; // Стреляет раз в секунду
+                }
+                
+                return this.y < game.canvas.height && this.health > 0;
+            }
+            
+            shoot() {
+                // Босс стреляет тремя пулями веером
+                game.enemyBullets.push(new EnemyBullet(this.x + this.width / 2, this.y + this.height, 0, 4));
+                game.enemyBullets.push(new EnemyBullet(this.x + this.width / 2, this.y + this.height, -0.5, 4));
+                game.enemyBullets.push(new EnemyBullet(this.x + this.width / 2, this.y + this.height, 0.5, 4));
+            }
+            
+            draw(ctx) {
+                // Рисуем босса
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Рисуем детали босса
+                ctx.fillStyle = '#ffff00';
+                ctx.fillRect(this.x + 10, this.y + 10, 15, 15);
+                ctx.fillRect(this.x + this.width - 25, this.y + 10, 15, 15);
+                
+                // Рисуем полоску здоровья
+                const barWidth = this.width;
+                const barHeight = 6;
+                const barX = this.x;
+                const barY = this.y - 10;
+                
+                // Фон полоски
+                ctx.fillStyle = '#333333';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+                
+                // Здоровье
+                const healthWidth = (this.health / this.maxHealth) * barWidth;
+                ctx.fillStyle = this.health > this.maxHealth * 0.5 ? '#00ff00' : 
+                               this.health > this.maxHealth * 0.25 ? '#ffff00' : '#ff0000';
+                ctx.fillRect(barX, barY, healthWidth, barHeight);
+                
+                // Рамка полоски
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(barX, barY, barWidth, barHeight);
+            }
+            
+            takeDamage() {
+                this.health--;
+                return this.health <= 0;
+            }
+        }
+
+        class EnemyBullet {
+            constructor(x, y, speedX, speedY) {
+                this.x = x;
+                this.y = y;
+                this.width = 5;
+                this.height = 15;
+                this.speedX = speedX;
+                this.speedY = speedY;
+                this.color = '#ff6666';
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                return this.y < game.canvas.height && this.y > 0 && 
+                       this.x > 0 && this.x < game.canvas.width;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+            }
+        }
+
+        class Bonus {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 20;
+                this.height = 20;
+                this.speed = 3;
+                this.color = '#0088ff';
+                this.type = 'doubleShot';
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y < game.canvas.height;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('2x', this.x + this.width / 2, this.y + this.height / 2);
+            }
+        }
+
+        class ShieldBonus {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 20;
+                this.height = 20;
+                this.speed = 3;
+                this.color = '#00ffff';
+                this.type = 'shield';
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y < game.canvas.height;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🛡', this.x + this.width / 2, this.y + this.height / 2);
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = `hsl(${Math.random() * 60}, 100%, 50%)`;
+                this.life = 30;
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life--;
+                return this.life > 0;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 30;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.score = 0;
+                this.lives = 3;
+                this.gameOver = false;
+                this.gameStarted = false;
+                this.playerName = 'Игрок';
+                this.lastMilestone = 0;
+                this.bossSpawnScore = 0;
+                this.bossActive = false;
+                
+                this.highScoreManager = new HighScoreManager();
+                this.audioManager = new AudioManager();
+                
+                this.player = new Player(this.canvas.width / 2, this.canvas.height - 50);
+                this.enemies = [];
+                this.bullets = [];
+                this.enemyBullets = [];
+                this.particles = [];
+                this.bonuses = [];
+                this.boss = null;
+                
+                this.keys = {};
+                
+                this.setupEventListeners();
+                this.showSplashScreen();
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+                
+                // НОВЫЙ ОБРАБОТЧИК ДЛЯ КНОПКИ ЗАСТАВКИ
+                document.getElementById('splashStartButton').addEventListener('click', () => {
+                    this.hideSplashScreen();
+                    this.showNameInputScreen();
+                });
+                
+                document.getElementById('startWithName').addEventListener('click', () => {
+                    this.setPlayerName();
+                    this.showStartScreen();
+                });
+                
+                document.getElementById('viewHighScores').addEventListener('click', () => {
+                    this.showHighScoresScreen();
+                });
+                
+                document.getElementById('startButton').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                document.getElementById('backToNameInput').addEventListener('click', () => {
+                    this.showNameInputScreen();
+                });
+                
+                document.getElementById('restartButton').addEventListener('click', () => {
+                    this.restartGame();
+                });
+                
+                document.getElementById('viewHighScoresFromGameOver').addEventListener('click', () => {
+                    this.showHighScoresScreen();
+                });
+                
+                document.getElementById('backFromHighScores').addEventListener('click', () => {
+                    this.hideHighScoresScreen();
+                });
+                
+                document.getElementById('clearHighScores').addEventListener('click', () => {
+                    if (confirm('Вы уверены, что хотите очистить таблицу рекордов?')) {
+                        this.highScoreManager.clearHighScores();
+                        this.highScoreManager.renderHighScores();
+                    }
+                });
+                
+                document.getElementById('soundToggle').addEventListener('click', () => {
+                    this.audioManager.toggleSounds();
+                });
+                
+                document.getElementById('playerName').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.setPlayerName();
+                        this.showStartScreen();
+                    }
+                });
+            }
+            
+            // НОВЫЙ МЕТОД: показ заставки с анимацией текста
+            showSplashScreen() {
+                this.hideAllScreens();
+                document.getElementById('splashScreen').style.display = 'flex';
+                this.typeSplashText();
+            }
+            
+            // НОВЫЙ МЕТОД: скрытие заставки
+            hideSplashScreen() {
+                document.getElementById('splashScreen').style.display = 'none';
+            }
+            
+            // НОВЫЙ МЕТОД: анимация печатающегося текста
+            typeSplashText() {
+                const textElement = document.getElementById('splashText');
+                const buttonElement = document.getElementById('splashStartButton');
+                const fullText = "2125 год. На планету Земля напали вражеские войска из галактики Омега. Защитите планету!";
+                
+                textElement.innerHTML = '';
+                buttonElement.style.display = 'none';
+                
+                let i = 0;
+                const typeWriter = () => {
+                    if (i < fullText.length) {
+                        // Добавляем символ
+                        textElement.innerHTML += fullText.charAt(i);
+                        
+                        // Воспроизводим звук печатающей машинки (кроме пробелов)
+                        if (fullText.charAt(i) !== ' ') {
+                            this.audioManager.playTypewriterSound();
+                        }
+                        
+                        i++;
+                        setTimeout(typeWriter, 50); // Скорость печати
+                    } else {
+                        // Текст напечатан, показываем кнопку
+                        setTimeout(() => {
+                            buttonElement.style.display = 'block';
+                            // Добавляем анимацию появления кнопки
+                            buttonElement.style.animation = 'fadeIn 1s';
+                        }, 500);
+                    }
+                };
+                
+                // Запускаем анимацию с небольшой задержкой
+                setTimeout(typeWriter, 500);
+            }
+            
+            setPlayerName() {
+                const nameInput = document.getElementById('playerName');
+                this.playerName = nameInput.value.trim() || 'Игрок';
+                document.getElementById('currentPlayerName').textContent = this.playerName;
+                document.getElementById('finalPlayerName').textContent = this.playerName;
+            }
+            
+            showNameInputScreen() {
+                this.hideAllScreens();
+                document.getElementById('nameInputScreen').style.display = 'flex';
+            }
+            
+            showStartScreen() {
+                this.hideAllScreens();
+                document.getElementById('startScreen').style.display = 'flex';
+            }
+            
+            showGameOverScreen() {
+                this.hideAllScreens();
+                document.getElementById('gameOverScreen').style.display = 'flex';
+            }
+            
+            showHighScoresScreen() {
+                this.hideAllScreens();
+                this.highScoreManager.renderHighScores();
+                document.getElementById('highScoresScreen').style.display = 'flex';
+            }
+            
+            hideHighScoresScreen() {
+                if (this.gameStarted && this.gameOver) {
+                    this.showGameOverScreen();
+                } else if (this.gameStarted) {
+                    this.showStartScreen();
+                } else {
+                    this.showNameInputScreen();
+                }
+            }
+            
+            hideAllScreens() {
+                document.getElementById('splashScreen').style.display = 'none';
+                document.getElementById('nameInputScreen').style.display = 'none';
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('gameOverScreen').style.display = 'none';
+                document.getElementById('highScoresScreen').style.display = 'none';
+            }
+            
+            startGame() {
+                this.gameStarted = true;
+                this.hideAllScreens();
+                this.audioManager.playBackgroundMusic();
+                this.gameLoop();
+            }
+            
+            restartGame() {
+                this.score = 0;
+                this.lives = 3;
+                this.gameOver = false;
+                this.lastMilestone = 0;
+                this.bossSpawnScore = 0;
+                this.bossActive = false;
+                this.boss = null;
+                this.player = new Player(this.canvas.width / 2, this.canvas.height - 50);
+                this.enemies = [];
+                this.bullets = [];
+                this.enemyBullets = [];
+                this.particles = [];
+                this.bonuses = [];
+                this.showStartScreen();
+            }
+            
+            gameLoop() {
+                if (this.gameOver) return;
+                
+                this.update();
+                this.render();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            update() {
+                this.player.update(this.keys, this.canvas.width);
+                this.updateBullets();
+                this.updateEnemyBullets();
+                this.updateEnemies();
+                this.updateBoss();
+                this.updateParticles();
+                this.updateBonuses();
+                this.spawnEnemies();
+                this.spawnBonuses();
+                this.checkBossSpawn();
+                this.checkCollisions();
+                this.checkMilestones();
+            }
+            
+            render() {
+                this.ctx.fillStyle = 'black';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.drawStars();
+                
+                this.player.draw(this.ctx);
+                this.bullets.forEach(bullet => bullet.draw(this.ctx));
+                this.enemyBullets.forEach(bullet => bullet.draw(this.ctx));
+                this.enemies.forEach(enemy => enemy.draw(this.ctx));
+                if (this.boss) {
+                    this.boss.draw(this.ctx);
+                }
+                this.bonuses.forEach(bonus => bonus.draw(this.ctx));
+                this.particles.forEach(particle => particle.draw(this.ctx));
+                
+                this.updateUI();
+            }
+            
+            drawStars() {
+                this.ctx.fillStyle = 'white';
+                for (let i = 0; i < 50; i++) {
+                    this.ctx.fillRect(
+                        Math.random() * this.canvas.width,
+                        Math.random() * this.canvas.height,
+                        1, 1
+                    );
+                }
+            }
+            
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('lives').textContent = this.lives;
+                
+                const bonusSeconds = Math.ceil(this.player.doubleShotTimer / 60);
+                document.getElementById('bonusTimer').textContent = bonusSeconds;
+                
+                const shieldSeconds = Math.ceil(this.player.shieldTimer / 60);
+                document.getElementById('shieldTimer').textContent = shieldSeconds;
+                
+                const bossHealth = this.boss ? this.boss.health : 0;
+                document.getElementById('bossHealth').textContent = bossHealth;
+                
+                const bonusElement = document.getElementById('bonusTimer');
+                const shieldElement = document.getElementById('shieldTimer');
+                
+                if (this.player.doubleShot) {
+                    bonusElement.classList.add('bonusActive');
+                } else {
+                    bonusElement.classList.remove('bonusActive');
+                }
+                
+                if (this.player.shield) {
+                    shieldElement.classList.add('shieldActive');
+                } else {
+                    shieldElement.classList.remove('shieldActive');
+                }
+            }
+            
+            checkMilestones() {
+                const currentMilestone = Math.floor(this.score / 1000) * 1000;
+                
+                if (currentMilestone > 0 && currentMilestone > this.lastMilestone) {
+                    this.lastMilestone = currentMilestone;
+                    this.showMilestoneAnimation(currentMilestone);
+                }
+            }
+            
+            showMilestoneAnimation(milestone) {
+                this.audioManager.playMilestoneSound();
+                
+                const flashElement = document.getElementById('milestoneFlash');
+                const textElement = document.getElementById('milestoneText');
+                
+                textElement.textContent = `${milestone} ОЧКОВ!`;
+                
+                flashElement.style.animation = 'flash 1s';
+                textElement.style.animation = 'flash 1s';
+                
+                setTimeout(() => {
+                    flashElement.style.animation = '';
+                    textElement.style.animation = '';
+                }, 1000);
+            }
+            
+            checkBossSpawn() {
+                // Спавним босса каждые 5000 очков
+                if (this.score >= this.bossSpawnScore + 5000 && !this.bossActive) {
+                    this.spawnBoss();
+                    this.bossSpawnScore = Math.floor(this.score / 5000) * 5000;
+                }
+            }
+            
+            spawnBoss() {
+                this.bossActive = true;
+                const x = Math.random() * (this.canvas.width - 80);
+                this.boss = new BossEnemy(x, -80);
+                
+                // Показываем предупреждение
+                this.showBossWarning();
+                
+                // Проигрываем звук босса
+                this.audioManager.playBossSound();
+            }
+            
+            showBossWarning() {
+                const warningElement = document.getElementById('bossWarning');
+                warningElement.style.animation = 'bossWarning 2s';
+                
+                setTimeout(() => {
+                    warningElement.style.animation = '';
+                }, 2000);
+            }
+            
+            spawnEnemies() {
+                if (Math.random() < 0.02 && !this.bossActive) {
+                    const x = Math.random() * (this.canvas.width - 30);
+                    this.enemies.push(new Enemy(x, -30));
+                }
+            }
+            
+            spawnBonuses() {
+                if (Math.random() < 0.005) {
+                    const x = Math.random() * (this.canvas.width - 20);
+                    if (Math.random() < 0.5) {
+                        this.bonuses.push(new Bonus(x, -20));
+                    } else {
+                        this.bonuses.push(new ShieldBonus(x, -20));
+                    }
+                }
+            }
+            
+            updateBullets() {
+                this.bullets = this.bullets.filter(bullet => bullet.update());
+            }
+            
+            updateEnemyBullets() {
+                this.enemyBullets = this.enemyBullets.filter(bullet => bullet.update());
+            }
+            
+            updateEnemies() {
+                this.enemies = this.enemies.filter(enemy => enemy.update());
+            }
+            
+            updateBoss() {
+                if (this.boss) {
+                    if (!this.boss.update()) {
+                        this.boss = null;
+                        this.bossActive = false;
+                    }
+                }
+            }
+            
+            updateParticles() {
+                this.particles = this.particles.filter(particle => particle.update());
+            }
+            
+            updateBonuses() {
+                this.bonuses = this.bonuses.filter(bonus => bonus.update());
+            }
+            
+            checkCollisions() {
+                // Пули игрока vs Враги
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    for (let j = this.enemies.length - 1; j >= 0; j--) {
+                        if (this.isColliding(this.bullets[i], this.enemies[j])) {
+                            if (this.enemies[j].takeDamage()) {
+                                this.createExplosion(this.enemies[j].x + 15, this.enemies[j].y + 15);
+                                this.audioManager.playExplosionSound();
+                                this.enemies.splice(j, 1);
+                                this.score += 100;
+                                
+                                if (Math.random() < 0.2) {
+                                    if (Math.random() < 0.5) {
+                                        this.bonuses.push(new Bonus(this.enemies[j].x, this.enemies[j].y));
+                                    } else {
+                                        this.bonuses.push(new ShieldBonus(this.enemies[j].x, this.enemies[j].y));
+                                    }
+                                }
+                            }
+                            this.bullets.splice(i, 1);
+                            break;
+                        }
+                    }
+                    
+                    // Пули игрока vs Босс
+                    if (this.boss && this.isColliding(this.bullets[i], this.boss)) {
+                        if (this.boss.takeDamage()) {
+                            this.createBigExplosion(this.boss.x + 40, this.boss.y + 30);
+                            this.audioManager.playExplosionSound();
+                            this.boss = null;
+                            this.bossActive = false;
+                            this.score += 1000; // Больше очков за босса
+                        }
+                        this.bullets.splice(i, 1);
+                    }
+                }
+                
+                // Пули врагов vs Игрок
+                for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+                    if (this.isColliding(this.player, this.enemyBullets[i])) {
+                        if (this.player.shield) {
+                            this.audioManager.playShieldHitSound();
+                            this.enemyBullets.splice(i, 1);
+                        } else {
+                            this.createExplosion(this.player.x + 20, this.player.y + 20);
+                            this.audioManager.playExplosionSound();
+                            this.enemyBullets.splice(i, 1);
+                            this.lives--;
+                            
+                            if (this.lives <= 0) {
+                                this.gameOver = true;
+                                this.audioManager.playGameOverSound();
+                                this.audioManager.stopBackgroundMusic();
+                                this.handleGameOver();
+                            }
+                        }
+                    }
+                }
+                
+                // Враги vs Игрок
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    if (this.isColliding(this.player, this.enemies[i])) {
+                        if (this.player.shield) {
+                            this.createExplosion(this.enemies[i].x + 15, this.enemies[i].y + 15);
+                            this.audioManager.playShieldHitSound();
+                            this.enemies.splice(i, 1);
+                            this.score += 50;
+                        } else {
+                            this.createExplosion(this.player.x + 20, this.player.y + 20);
+                            this.audioManager.playExplosionSound();
+                            this.enemies.splice(i, 1);
+                            this.lives--;
+                            
+                            if (this.lives <= 0) {
+                                this.gameOver = true;
+                                this.audioManager.playGameOverSound();
+                                this.audioManager.stopBackgroundMusic();
+                                this.handleGameOver();
+                            }
+                        }
+                    }
+                }
+                
+                // Босс vs Игрок
+                if (this.boss && this.isColliding(this.player, this.boss)) {
+                    if (this.player.shield) {
+                        this.audioManager.playShieldHitSound();
+                        this.boss.health -= 2; // Щит наносит двойной урон боссу
+                        if (this.boss.health <= 0) {
+                            this.createBigExplosion(this.boss.x + 40, this.boss.y + 30);
+                            this.audioManager.playExplosionSound();
+                            this.boss = null;
+                            this.bossActive = false;
+                            this.score += 1000;
+                        }
+                    } else {
+                        this.createExplosion(this.player.x + 20, this.player.y + 20);
+                        this.audioManager.playExplosionSound();
+                        this.lives -= 2; // Босс наносит двойной урон
+                        
+                        if (this.lives <= 0) {
+                            this.gameOver = true;
+                            this.audioManager.playGameOverSound();
+                            this.audioManager.stopBackgroundMusic();
+                            this.handleGameOver();
+                        }
+                    }
+                }
+                
+                // Бонусы vs Игрок
+                for (let i = this.bonuses.length - 1; i >= 0; i--) {
+                    if (this.isColliding(this.player, this.bonuses[i])) {
+                        if (this.bonuses[i] instanceof Bonus) {
+                            this.player.activateDoubleShot(10);
+                            this.bonuses.splice(i, 1);
+                            this.audioManager.playBonusSound();
+                            this.createBonusEffect(this.player.x + 20, this.player.y + 20);
+                        } else if (this.bonuses[i] instanceof ShieldBonus) {
+                            this.player.activateShield(8);
+                            this.bonuses.splice(i, 1);
+                            this.createShieldEffect(this.player.x + 20, this.player.y + 20);
+                        }
+                    }
+                }
+            }
+            
+            isColliding(obj1, obj2) {
+                return obj1.x < obj2.x + obj2.width &&
+                       obj1.x + obj1.width > obj2.x &&
+                       obj1.y < obj2.y + obj2.height &&
+                       obj1.y + obj1.height > obj2.y;
+            }
+            
+            createExplosion(x, y) {
+                for (let i = 0; i < 10; i++) {
+                    this.particles.push(new Particle(x, y));
+                }
+            }
+            
+            createBigExplosion(x, y) {
+                for (let i = 0; i < 30; i++) {
+                    const particle = new Particle(x, y);
+                    particle.size = Math.random() * 5 + 2;
+                    particle.color = `hsl(${Math.random() * 30 + 330}, 100%, 50%)`; // Фиолетовые/розовые частицы
+                    this.particles.push(particle);
+                }
+            }
+            
+            createBonusEffect(x, y) {
+                for (let i = 0; i < 15; i++) {
+                    const particle = new Particle(x, y);
+                    particle.color = '#0088ff';
+                    particle.size = Math.random() * 4 + 2;
+                    this.particles.push(particle);
+                }
+            }
+            
+            createShieldEffect(x, y) {
+                for (let i = 0; i < 15; i++) {
+                    const particle = new Particle(x, y);
+                    particle.color = '#00ffff';
+                    particle.size = Math.random() * 4 + 2;
+                    this.particles.push(particle);
+                }
+            }
+            
+            handleGameOver() {
+                let newRecord = this.highScoreManager.isHighScore(this.score);
+                
+                if (newRecord) {
+                    this.highScoreManager.addScore(this.playerName, this.score);
+                    document.getElementById('newRecordMessage').style.display = 'block';
+                }
+                
+                document.getElementById('finalScore').textContent = this.score;
+                this.showGameOverScreen();
+            }
+        }
+
+        let game;
+        window.addEventListener('load', () => {
+            game = new Game();
+        });
+    </script>
+</body>
+</html>
